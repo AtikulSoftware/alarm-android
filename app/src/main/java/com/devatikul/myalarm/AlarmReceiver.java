@@ -19,53 +19,20 @@ public class AlarmReceiver extends BroadcastReceiver {
 
    @Override
    public void onReceive(Context context, Intent intent) {
+      int alarmId = intent.getIntExtra("alarmId", 0);
 
+      // Start Full Screen Activity
+      Intent i = new Intent(context, AlarmActivity.class);
+      i.putExtra("alarmId", alarmId);
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+      context.startActivity(i);
+
+      // Start looping sound
       if (mediaPlayer == null) {
-         mediaPlayer = MediaPlayer.create(
-                 context,
-                 Settings.System.DEFAULT_ALARM_ALERT_URI
-         );
-         mediaPlayer.setLooping(true); // 🔁 Loop
+         mediaPlayer = MediaPlayer.create(context, Settings.System.DEFAULT_ALARM_ALERT_URI);
+         mediaPlayer.setLooping(true);
          mediaPlayer.start();
       }
-
-      showNotification(context);
-   }
-
-   private void showNotification(Context context) {
-      NotificationManager manager =
-              (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-
-      String channelId = "alarm_channel";
-
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-         NotificationChannel channel = new NotificationChannel(
-                 channelId,
-                 "Alarm",
-                 NotificationManager.IMPORTANCE_HIGH
-         );
-         manager.createNotificationChannel(channel);
-      }
-
-      Intent dismissIntent = new Intent(context, DismissReceiver.class);
-      PendingIntent dismissPending = PendingIntent.getBroadcast(
-              context,
-              0,
-              dismissIntent,
-              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-      );
-
-      Notification notification = new NotificationCompat.Builder(context, channelId)
-              .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-              .setContentTitle("Alarm Ringing")
-              .setContentText("Tap to dismiss")
-              .addAction(android.R.drawable.ic_menu_close_clear_cancel,
-                      "Dismiss", dismissPending)
-              .setOngoing(true)
-              .setPriority(NotificationCompat.PRIORITY_HIGH)
-              .build();
-
-      manager.notify(1, notification);
    }
 }
 

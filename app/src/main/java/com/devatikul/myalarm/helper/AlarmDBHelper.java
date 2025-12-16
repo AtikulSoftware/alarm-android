@@ -32,9 +32,9 @@ public class AlarmDBHelper extends SQLiteOpenHelper {
    }
 
    @Override
-   public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-   }
+   public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {}
 
+   // Insert and return ID
    public long insertAlarm(int hour, int minute) {
       SQLiteDatabase db = getWritableDatabase();
       ContentValues cv = new ContentValues();
@@ -48,6 +48,14 @@ public class AlarmDBHelper extends SQLiteOpenHelper {
       SQLiteDatabase db = getWritableDatabase();
       ContentValues cv = new ContentValues();
       cv.put("active", active);
+      db.update("alarm", cv, "id=?", new String[]{String.valueOf(id)});
+   }
+
+   public void updateAlarmTime(int id, int hour, int minute) {
+      SQLiteDatabase db = getWritableDatabase();
+      ContentValues cv = new ContentValues();
+      cv.put("hour", hour);
+      cv.put("minute", minute);
       db.update("alarm", cv, "id=?", new String[]{String.valueOf(id)});
    }
 
@@ -71,4 +79,5 @@ public class AlarmDBHelper extends SQLiteOpenHelper {
       return list;
    }
 }
+
 

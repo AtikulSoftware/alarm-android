@@ -15,15 +15,16 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MyAlarm">
+        <activity
+            android:name=".AlarmActivity"
+            android:exported="false" />
 
         <receiver
             android:name=".AlarmReceiver"
             android:exported="false" />
-
         <receiver
             android:name=".DismissReceiver"
-            android:exported="false"/>
-
+            android:exported="false" />
         <receiver
             android:name=".BootReceiver"
             android:exported="false">
