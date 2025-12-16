@@ -5,20 +5,24 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-public class DismissReceiver extends BroadcastReceiver {
+import com.devatikul.myalarm.helper.AlarmReceiverHelper;
 
+public class DismissReceiver extends BroadcastReceiver {
    @Override
    public void onReceive(Context context, Intent intent) {
+      int alarmId = intent.getIntExtra("alarmId", 0);
 
-      if (AlarmReceiver.mediaPlayer != null) {
-         AlarmReceiver.mediaPlayer.stop();
-         AlarmReceiver.mediaPlayer.release();
-         AlarmReceiver.mediaPlayer = null;
+      // Stop looping sound
+      if (AlarmReceiverHelper.mediaPlayer != null) {
+         AlarmReceiverHelper.mediaPlayer.stop();
+         AlarmReceiverHelper.mediaPlayer.release();
+         AlarmReceiverHelper.mediaPlayer = null;
       }
 
-      NotificationManager manager =
-              (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-      manager.cancel(1);
+      // Cancel notification
+      NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+      manager.cancel(alarmId);
    }
 }
+
 

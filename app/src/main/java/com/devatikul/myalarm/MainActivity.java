@@ -1,19 +1,10 @@
 package com.devatikul.myalarm;
 
-import android.annotation.SuppressLint;
-import android.app.AlarmManager;
-import android.app.PendingIntent;
+import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
-import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
-import android.widget.Button;
-import android.widget.TextView;
-import android.widget.TimePicker;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -22,9 +13,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.devatikul.myalarm.helper.AlarmDBHelper;
+import com.devatikul.myalarm.model.Alarm;
 
 import java.util.Calendar;
-import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -50,48 +41,54 @@ public class MainActivity extends AppCompatActivity {
 
       loadAlarms();
 
-      findViewById(R.id.btn_add_alarm).setOnClickListener(v -> openPicker());
+      findViewById(R.id.btn_add_alarm).setOnClickListener(v -> openDateTimePicker());
 
    } // onCrete bundle end here =========
 
-   private void openPicker() {
-      Calendar now = Calendar.getInstance();
-
-      new TimePickerDialog(this, (tp, h, m) -> {
-         long alarmId = db.insertAlarm(h, m); // 🔥 insert() থেকে ID নাও
-         setSystemAlarm(h, m, (int) alarmId); // 🔥 ID ব্যবহার করে alarm set
-         loadAlarms();
-      },
-              now.get(Calendar.HOUR_OF_DAY),
-              now.get(Calendar.MINUTE),
-              false).show(); // AM/PM
-   }
-
-   @SuppressLint("ScheduleExactAlarm")
-   private void setSystemAlarm(int hour, int minute, int id) {
-      Calendar calendar = Calendar.getInstance();
-      calendar.set(Calendar.HOUR_OF_DAY, hour);
-      calendar.set(Calendar.MINUTE, minute);
-      calendar.set(Calendar.SECOND, 0);
-
-      if (calendar.before(Calendar.getInstance())) {
-         calendar.add(Calendar.DATE, 1);
-      }
-
-      Intent intent = new Intent(this, AlarmReceiver.class);
-      PendingIntent pendingIntent = PendingIntent.getBroadcast(
-              this, id, intent,
-              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-      );
-
-      AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
-      am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pendingIntent);
-   }
-
 
    private void loadAlarms() {
-      adapter = new AlarmAdapter(this, db.getAllAlarms(), db);
+      adapter = new AlarmAdapter(this, db.getAllAlarmsList(), db);
       recyclerView.setAdapter(adapter);
+   }
+
+   private void openDateTimePicker() {
+      Calendar calendar = Calendar.getInstance();
+
+      // Step 1: Pick Date
+      DatePickerDialog datePicker = new DatePickerDialog(this,
+              (view, year, month, dayOfMonth) -> {
+                 calendar.set(Calendar.YEAR, year);
+                 calendar.set(Calendar.MONTH, month);
+                 calendar.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+
+                 // Step 2: Pick Time
+                 TimePickerDialog timePicker = new TimePickerDialog(this,
+                         (tp, hourOfDay, minute) -> {
+                            calendar.set(Calendar.HOUR_OF_DAY, hourOfDay);
+                            calendar.set(Calendar.MINUTE, minute);
+                            calendar.set(Calendar.SECOND, 0);
+
+                            // Insert into DB
+                            long id = db.insertAlarm(calendar.getTimeInMillis());
+
+                            // Reload alarms
+                            loadAlarms();
+
+                            // Set system alarm
+                            Alarm alarm = new Alarm((int) id, calendar.getTimeInMillis(), true);
+                            adapter.setSystemAlarm(alarm);
+
+                         },
+                         calendar.get(Calendar.HOUR_OF_DAY),
+                         calendar.get(Calendar.MINUTE),
+                         false);
+                 timePicker.show();
+
+              },
+              calendar.get(Calendar.YEAR),
+              calendar.get(Calendar.MONTH),
+              calendar.get(Calendar.DAY_OF_MONTH));
+      datePicker.show();
    }
 
 } // public class end here ==============

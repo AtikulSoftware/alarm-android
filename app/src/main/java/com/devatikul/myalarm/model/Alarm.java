@@ -2,15 +2,14 @@ package com.devatikul.myalarm.model;
 
 public class Alarm {
    public int id;
-   public int hour;
-   public int minute;
+   public long timeInMillis;
    public boolean isActive;
 
-   public Alarm(int id, int hour, int minute, boolean isActive) {
+   public Alarm(int id, long timeInMillis, boolean isActive) {
       this.id = id;
-      this.hour = hour;
-      this.minute = minute;
+      this.timeInMillis = timeInMillis;
       this.isActive = isActive;
    }
 }
+
 
