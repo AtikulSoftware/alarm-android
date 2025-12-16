@@ -3,6 +3,8 @@ package com.devatikul.myalarm;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -21,6 +23,7 @@ public class MainActivity extends AppCompatActivity {
 
    AlarmDBHelper db;
    RecyclerView recyclerView;
+   private TextView tvNoAlarms;
    AlarmAdapter adapter;
 
    @Override
@@ -36,19 +39,26 @@ public class MainActivity extends AppCompatActivity {
 
       db = new AlarmDBHelper(this);
 
+      tvNoAlarms = findViewById(R.id.tvNoAlarms);
       recyclerView = findViewById(R.id.recyclerView);
       recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
       loadAlarms();
-
       findViewById(R.id.btn_add_alarm).setOnClickListener(v -> openDateTimePicker());
 
    } // onCrete bundle end here =========
 
-
    private void loadAlarms() {
-      adapter = new AlarmAdapter(this, db.getAllAlarmsList(), db);
-      recyclerView.setAdapter(adapter);
+      if (db.getAllAlarmsList().isEmpty()) {
+         tvNoAlarms.setVisibility(View.VISIBLE);
+         recyclerView.setVisibility(View.GONE);
+      } else {
+         tvNoAlarms.setVisibility(View.GONE);
+         recyclerView.setVisibility(View.VISIBLE);
+
+         adapter = new AlarmAdapter(this, db.getAllAlarmsList(), db);
+         recyclerView.setAdapter(adapter);
+      }
    }
 
    private void openDateTimePicker() {

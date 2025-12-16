@@ -4,4 +4,5 @@
     <color name="white">#FFFFFFFF</color>
 
     <color name="primary_color">#4CAF50</color>
+    <color name="primary_light_color">#8CE28E</color>
 </resources>

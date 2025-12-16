@@ -11,6 +11,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -107,7 +108,7 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmAdapter.ViewHolder> 
    static class ViewHolder extends RecyclerView.ViewHolder {
       TextView tvTime;
       SwitchCompat switchAlarm;
-      Button btnCancel, btnEdit;
+      ImageView btnCancel, btnEdit;
 
       ViewHolder(View v) {
          super(v);
