@@ -19,6 +19,12 @@ public class DismissReceiver extends BroadcastReceiver {
          AlarmReceiverHelper.mediaPlayer = null;
       }
 
+      // Stop vibration
+      if (AlarmReceiverHelper.vibrator != null) {
+         AlarmReceiverHelper.vibrator.cancel();
+         AlarmReceiverHelper.vibrator = null;
+      }
+
       // Cancel notification
       NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
       manager.cancel(alarmId);

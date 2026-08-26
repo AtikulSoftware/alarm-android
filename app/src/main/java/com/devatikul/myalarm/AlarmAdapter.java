@@ -20,6 +20,7 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.devatikul.myalarm.helper.AlarmDBHelper;
+import com.devatikul.myalarm.helper.AlarmScheduler;
 import com.devatikul.myalarm.model.Alarm;
 
 import java.text.SimpleDateFormat;
@@ -50,54 +51,28 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmAdapter.ViewHolder> 
    public void onBindViewHolder(@NonNull ViewHolder h, int i) {
       Alarm alarm = list.get(i);
 
-      h.tvTime.setText(formatDateTime(alarm.timeInMillis));
+      h.tvTime.setText(formatTime(alarm.hour, alarm.minute));
+      h.tvLabel.setText(alarm.label == null || alarm.label.isEmpty() ? "No Label" : alarm.label);
+      h.tvDays.setText(getDaysText(alarm.days, alarm.timeInMillis));
+      
       h.switchAlarm.setOnCheckedChangeListener(null);
       h.switchAlarm.setChecked(alarm.isActive);
 
       h.switchAlarm.setOnCheckedChangeListener((buttonView, isChecked) -> {
          alarm.isActive = isChecked;
-         if (isChecked) setSystemAlarm(alarm);
-         else cancelSystemAlarm(alarm);
+         if (isChecked) AlarmScheduler.setAlarm(context, alarm);
+         else AlarmScheduler.cancelAlarm(context, alarm);
          db.updateAlarmStatus(alarm.id, isChecked ? 1 : 0);
       });
 
       h.btnCancel.setOnClickListener(v -> {
-         cancelSystemAlarm(alarm);
+         AlarmScheduler.cancelAlarm(context, alarm);
          db.deleteAlarm(alarm.id);
          list.remove(i);
          notifyItemRemoved(i);
       });
 
-      h.btnEdit.setOnClickListener(v -> {
-         Calendar c = Calendar.getInstance();
-         c.setTimeInMillis(alarm.timeInMillis);
-
-         // Pick Date
-         DatePickerDialog datePicker = new DatePickerDialog(context,
-                 (view, year, month, dayOfMonth) -> {
-                    c.set(Calendar.YEAR, year);
-                    c.set(Calendar.MONTH, month);
-                    c.set(Calendar.DAY_OF_MONTH, dayOfMonth);
-
-                    // Pick Time
-                    TimePickerDialog timePicker = new TimePickerDialog(context,
-                            (tp, hourOfDay, minute) -> {
-                               c.set(Calendar.HOUR_OF_DAY, hourOfDay);
-                               c.set(Calendar.MINUTE, minute);
-                               c.set(Calendar.SECOND, 0);
-
-                               alarm.timeInMillis = c.getTimeInMillis();
-                               db.updateAlarmTime(alarm.id, alarm.timeInMillis);
-                               cancelSystemAlarm(alarm);
-                               if (alarm.isActive) setSystemAlarm(alarm);
-                               notifyItemChanged(i);
-
-                            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), false);
-                    timePicker.show();
-
-                 }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH));
-         datePicker.show();
-      });
+      h.btnEdit.setVisibility(View.GONE); // Temporary hide edit
    }
 
    @Override
@@ -106,40 +81,52 @@ public class AlarmAdapter extends RecyclerView.Adapter<AlarmAdapter.ViewHolder> 
    }
 
    static class ViewHolder extends RecyclerView.ViewHolder {
-      TextView tvTime;
+      TextView tvTime, tvLabel, tvDays;
       SwitchCompat switchAlarm;
       ImageView btnCancel, btnEdit;
 
       ViewHolder(View v) {
          super(v);
          tvTime = v.findViewById(R.id.tvTime);
+         tvLabel = v.findViewById(R.id.tvLabel);
+         tvDays = v.findViewById(R.id.tvDays);
          switchAlarm = v.findViewById(R.id.switchAlarm);
          btnCancel = v.findViewById(R.id.btnCancel);
          btnEdit = v.findViewById(R.id.btnEdit);
       }
    }
 
-   private String formatDateTime(long millis) {
-      return new SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.getDefault()).format(millis);
+   private String formatTime(int hour, int minute) {
+      Calendar c = Calendar.getInstance();
+      c.set(Calendar.HOUR_OF_DAY, hour);
+      c.set(Calendar.MINUTE, minute);
+      return new SimpleDateFormat("hh:mm a", Locale.getDefault()).format(c.getTime());
    }
 
-   @SuppressLint("ScheduleExactAlarm")
-   void setSystemAlarm(Alarm alarm) {
-      Intent intent = new Intent(context, AlarmReceiver.class);
-      intent.putExtra("alarmId", alarm.id);
-      PendingIntent pi = PendingIntent.getBroadcast(context, alarm.id, intent,
-              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-      AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-      am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarm.timeInMillis, pi);
+   private String getDaysText(String days, long timeInMillis) {
+      if (days == null || days.isEmpty()) {
+         return new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(timeInMillis);
+      }
+      
+      String[] split = days.split(",");
+      StringBuilder sb = new StringBuilder();
+      for (String s : split) {
+         int day = Integer.parseInt(s);
+         switch (day) {
+            case 1: sb.append("Sun "); break;
+            case 2: sb.append("Mon "); break;
+            case 3: sb.append("Tue "); break;
+            case 4: sb.append("Wed "); break;
+            case 5: sb.append("Thu "); break;
+            case 6: sb.append("Fri "); break;
+            case 7: sb.append("Sat "); break;
+         }
+      }
+      return sb.toString().trim().replace(" ", ", ");
    }
 
-   private void cancelSystemAlarm(Alarm alarm) {
-      Intent intent = new Intent(context, AlarmReceiver.class);
-      PendingIntent pi = PendingIntent.getBroadcast(context, alarm.id, intent,
-              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-      AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-      am.cancel(pi);
+   public void setSystemAlarm(Alarm alarm) {
+      AlarmScheduler.setAlarm(context, alarm);
    }
 }
 
